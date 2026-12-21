@@ -30,6 +30,10 @@ public:
     // Makes a new commit. All files are taken OUT of the staged queue.
     Commit* create(const std::string& message, Queue<FileEntry>& staged, Commit* parent);
 
+    // Used by undo: delete the newest commit (only if it has this id).
+    bool removeNewest(int id);
+
     Commit* find(int id) const;   // search in the "all commits" list
+    Commit* first() const { return head_; }   // newest commit created; follow nextAll for the rest
     int count() const { return count_; }
 };

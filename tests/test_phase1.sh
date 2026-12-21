@@ -34,6 +34,6 @@ contains "updated msg" "Updated"
 "$BIN" status > out.txt; contains "a.txt keeps position 1" "1. a.txt"
 contains "no duplicate" "(3,"
 check "cannot add .minigit files" 1 "$BIN" add .minigit/HEAD
-check "stash stub gated" 1 "$BIN" stash
+check "unfinished command gated" 1 "$BIN" gc
 
 echo "passed=$pass failed=$fail"; [ "$fail" -eq 0 ]

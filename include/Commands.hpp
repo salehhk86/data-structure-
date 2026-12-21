@@ -9,3 +9,6 @@ int cmdCommit(int argc, char** argv);
 int cmdCheckout(int argc, char** argv);
 int cmdBranch(int argc, char** argv);
 int cmdLog(int argc, char** argv);
+int cmdStash(int argc, char** argv);
+int cmdUndo(int argc, char** argv);
+int cmdLsFiles(int argc, char** argv);

@@ -12,3 +12,6 @@ Commit* findInHistory(Commit* start, int id);
 // Look for the id from the current commit, then from the tip of every branch.
 Commit* findReachable(const HeadInfo& head, const BranchList& branches,
                       const CommitStore& store, int id);
+
+// Copy the saved version of every file of the commit into the working folder.
+bool restoreCommitFiles(Commit* c);

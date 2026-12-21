@@ -3,6 +3,8 @@
 #include "CommitStore.hpp"
 #include "History.hpp"
 #include "Repository.hpp"
+#include "Sorting.hpp"
+#include "UndoStore.hpp"
 #include <iostream>
 using namespace std;
 
@@ -16,7 +18,7 @@ static bool validName(const string& s) {
     return !allDigits;   // a number would look like a commit id
 }
 
-// minigit branch          -> list branches (sorted list comes in phase 4)
+// minigit branch          -> list branches in alphabetical order
 // minigit branch <name>   -> new branch at the current commit
 int cmdBranch(int argc, char** argv) {
     if (!Repository::requireInit()) return 1;
@@ -30,10 +32,18 @@ int cmdBranch(int argc, char** argv) {
     HeadInfo head = Repository::readHead();
 
     if (argc == 0) {
-        for (Branch* b = branches.first(); b != nullptr; b = b->next) {
-            bool current = !head.detached && head.branch == b->name;
-            cout << (current ? "* " : "  ") << b->name << "\n";
+        // copy the names into an array and sort them (the saved list is not changed)
+        int n = branches.count();
+        string* names = new string[n];
+        int i = 0;
+        for (Branch* b = branches.first(); b != nullptr; b = b->next) names[i++] = b->name;
+        insertionSortStrings(names, n);
+
+        for (int k = 0; k < n; k++) {
+            bool current = !head.detached && head.branch == names[k];
+            cout << (current ? "* " : "  ") << names[k] << "\n";
         }
+        delete[] names;
         return 0;
     }
 
@@ -51,6 +61,10 @@ int cmdBranch(int argc, char** argv) {
         cerr << "error: cannot write branches file\n";
         return 1;
     }
+    UndoRecord* rec = new UndoRecord();
+    rec->type = "BRANCH";
+    rec->branch = name;
+    recordUndo(rec);
     cout << "Created branch '" << name << "'\n";
     return 0;
 }

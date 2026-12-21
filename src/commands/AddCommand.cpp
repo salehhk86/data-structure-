@@ -1,8 +1,10 @@
 #include "Checksum.hpp"
 #include "Commands.hpp"
+#include "EntryIO.hpp"
 #include "FileEntry.hpp"
 #include "Repository.hpp"
 #include "StagingArea.hpp"
+#include "UndoStore.hpp"
 #include <filesystem>
 #include <iostream>
 using namespace std;
@@ -21,7 +23,13 @@ int cmdAdd(int argc, char** argv) {
         return 1;
     }
 
+    // undo information: the queue as it was before this command
+    UndoRecord* rec = new UndoRecord();
+    rec->type = "ADD";
+    copyEntries(staging.entries(), rec->staged);
+
     int failures = 0;
+    int changed = 0;
     for (int i = 0; i < argc; i++) {
         string name = argv[i];
 
@@ -54,11 +62,15 @@ int cmdAdd(int argc, char** argv) {
 
         if (staging.add(e)) cout << "Staged: " << name << " (" << e.size << " bytes)\n";
         else cout << "Updated (already staged): " << name << "\n";
+        changed++;
     }
 
     if (!staging.save()) {
         cerr << "error: cannot write staging file\n";
+        delete rec;
         return 1;
     }
+    if (changed > 0) recordUndo(rec);
+    else delete rec;
     return failures > 0 ? 1 : 0;
 }

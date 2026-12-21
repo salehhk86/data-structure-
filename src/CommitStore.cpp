@@ -40,6 +40,16 @@ Commit* CommitStore::create(const string& message, Queue<FileEntry>& staged, Com
     return c;
 }
 
+bool CommitStore::removeNewest(int id) {
+    if (head_ == nullptr || head_->id != id) return false;
+    Commit* n = head_;
+    head_ = n->nextAll;
+    delete n;
+    count_--;
+    nextId_ = id;   // the id can be used again
+    return true;
+}
+
 bool CommitStore::save() const {
     ofstream out(Repository::path("commits.txt"));
     if (!out) return false;

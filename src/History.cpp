@@ -1,4 +1,6 @@
 #include "History.hpp"
+#include "ObjectStore.hpp"
+#include <iostream>
 
 Commit* currentCommit(const HeadInfo& head, const BranchList& branches, const CommitStore& store) {
     if (head.detached) return store.find(head.commitId);
@@ -25,4 +27,14 @@ Commit* findReachable(const HeadInfo& head, const BranchList& branches,
         if (found != nullptr) return found;
     }
     return nullptr;
+}
+
+bool restoreCommitFiles(Commit* c) {
+    for (auto it = c->files.begin(); it != c->files.end(); ++it) {
+        if (!restoreObject(it->checksum, it->name)) {
+            std::cerr << "error: cannot restore '" << it->name << "'\n";
+            return false;
+        }
+    }
+    return true;
 }

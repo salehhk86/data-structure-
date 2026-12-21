@@ -22,6 +22,7 @@ public:
     BranchList& operator=(const BranchList&) = delete;
 
     bool add(const std::string& name, Commit* tip);   // false if name exists
+    bool remove(const std::string& name);              // false if not found
     Branch* find(const std::string& name) const;
     Branch* first() const { return head_; }
     int count() const { return count_; }

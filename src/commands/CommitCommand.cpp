@@ -1,6 +1,8 @@
 #include "BranchList.hpp"
 #include "Checksum.hpp"
 #include "Commands.hpp"
+#include "EntryIO.hpp"
+#include "UndoStore.hpp"
 #include "CommitStore.hpp"
 #include "ObjectStore.hpp"
 #include "Repository.hpp"
@@ -77,14 +79,23 @@ int cmdCommit(int argc, char** argv) {
         }
     }
 
-    // 4. new node in the list; the branch now points to it
+    // 4. undo information, then the new node in the list; the branch now points to it
+    UndoRecord* rec = new UndoRecord();
+    rec->type = "COMMIT";
+    rec->branch = head.branch;
+    rec->prevTipId = (branch->tip != nullptr) ? branch->tip->id : 0;
+    copyEntries(q, rec->staged);
+
     Commit* c = store.create(message, q, branch->tip);
     branch->tip = c;
+    rec->commitId = c->id;
 
     if (!store.save() || !branches.save() || !staging.save()) {
         cerr << "error: cannot write repository data\n";
+        delete rec;
         return 1;
     }
+    recordUndo(rec);
     cout << "[" << head.branch << " " << c->id << "] " << message << "\n";
     cout << c->files.size() << " file(s) committed\n";
     return 0;

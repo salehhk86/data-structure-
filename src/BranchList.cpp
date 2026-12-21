@@ -35,6 +35,20 @@ bool BranchList::add(const string& name, Commit* tip) {
     return true;
 }
 
+bool BranchList::remove(const string& name) {
+    Branch* prev = nullptr;
+    for (Branch* b = head_; b != nullptr; prev = b, b = b->next) {
+        if (b->name == name) {
+            if (prev == nullptr) head_ = b->next;
+            else prev->next = b->next;
+            delete b;
+            count_--;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool BranchList::save() const {
     ofstream out(Repository::path("branches.txt"));
     if (!out) return false;
