@@ -2,6 +2,7 @@
 #include "Commands.hpp"
 #include "EntryIO.hpp"
 #include "FileEntry.hpp"
+#include "IgnoreList.hpp"
 #include "Repository.hpp"
 #include "StagingArea.hpp"
 #include "UndoStore.hpp"
@@ -23,6 +24,10 @@ int cmdAdd(int argc, char** argv) {
         return 1;
     }
 
+    // names from .minigitignore (sorted, searched with binary search)
+    IgnoreList ignore;
+    ignore.load(".minigitignore");
+
     // undo information: the queue as it was before this command
     UndoRecord* rec = new UndoRecord();
     rec->type = "ADD";
@@ -33,6 +38,10 @@ int cmdAdd(int argc, char** argv) {
     for (int i = 0; i < argc; i++) {
         string name = argv[i];
 
+        if (ignore.isIgnored(name)) {
+            cout << "Ignored: " << name << " (listed in .minigitignore)\n";
+            continue;
+        }
         if (!fs::exists(name)) {
             cerr << "error: '" << name << "' does not exist\n";
             failures++;

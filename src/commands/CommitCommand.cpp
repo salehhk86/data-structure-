@@ -2,6 +2,7 @@
 #include "Checksum.hpp"
 #include "Commands.hpp"
 #include "EntryIO.hpp"
+#include "History.hpp"
 #include "UndoStore.hpp"
 #include "CommitStore.hpp"
 #include "ObjectStore.hpp"
@@ -60,7 +61,7 @@ int cmdCommit(int argc, char** argv) {
         return 1;
     }
 
-    // 3. save a copy of every staged file (and refresh its data)
+    // 3. save every staged file (and refresh its data)
     Queue<FileEntry>& q = staging.entries();
     for (auto it = q.begin(); it != q.end(); ++it) {
         if (!fs::is_regular_file(it->name)) {
@@ -73,7 +74,10 @@ int cmdCommit(int argc, char** argv) {
         it->checksum = sum;
         it->size = (long long)fs::file_size(it->name);
 
-        if (!saveObject(it->name, sum)) {
+        // delta storage: save only the differences to the previous version of this file
+        const FileEntry* prev = findFileVersion(branch->tip, it->name);
+        string base = (prev != nullptr) ? prev->checksum : "";
+        if (!saveObjectDelta(it->name, sum, base)) {
             cerr << "error: cannot save a copy of '" << it->name << "'\n";
             return 1;
         }

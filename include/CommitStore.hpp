@@ -7,7 +7,7 @@
 //   <nextId>
 //   <count>
 //   then for each commit:
-//   commit <id> <parentId> <timestamp>
+//   commit <id> <parentId> <parent2Id> <timestamp>   (0 = no parent)
 //   message <text>
 //   files <n>
 //   <n lines: size\tchecksum\tname>
@@ -28,7 +28,9 @@ public:
     bool save() const;
 
     // Makes a new commit. All files are taken OUT of the staged queue.
-    Commit* create(const std::string& message, Queue<FileEntry>& staged, Commit* parent);
+    // parent2 is only used for merge commits.
+    Commit* create(const std::string& message, Queue<FileEntry>& staged, Commit* parent,
+                   Commit* parent2 = nullptr);
 
     // Used by undo: delete the newest commit (only if it has this id).
     bool removeNewest(int id);
@@ -36,4 +38,9 @@ public:
     Commit* find(int id) const;   // search in the "all commits" list
     Commit* first() const { return head_; }   // newest commit created; follow nextAll for the rest
     int count() const { return count_; }
+    int maxId() const { return nextId_ - 1; }   // the biggest id that was ever used
+
+    // Used by gc: delete every commit whose id is not marked in reachable[].
+    // Returns how many were deleted.
+    int removeUnreachable(const bool* reachable);
 };

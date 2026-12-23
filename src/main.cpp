@@ -11,11 +11,14 @@ static void usage() {
             "  status                   show staging area\n"
             "  commit -m \"message\"      save a version\n"
             "  log [--order-date]       show history (or all commits sorted by date)\n"
-            "  branch [name]            list (sorted) / create branches\n"
+            "  branch [name | -d name]  list (sorted) / create / delete branches\n"
             "  checkout <id | branch>   go to a commit or branch\n"
             "  stash [pop | list]       save / restore working state\n"
             "  undo                     reverse the last add/commit/branch/checkout\n"
-            "  ls-files [--sort=size]   list tracked files\n";
+            "  ls-files [--sort=size]   list tracked files\n"
+            "  merge <branch>           merge a branch into the current one\n"
+            "  gc                       delete commits and objects nobody needs\n"
+            "  objects                  show how the file versions are stored\n";
 }
 
 int main(int argc, char** argv) {
@@ -37,13 +40,9 @@ int main(int argc, char** argv) {
     if (cmd == "stash") return cmdStash(n, args);
     if (cmd == "undo") return cmdUndo(n, args);
     if (cmd == "ls-files") return cmdLsFiles(n, args);
-
-    // planned for later phases
-    if (cmd == "merge" || cmd == "gc") {
-        if (!Repository::requireInit()) return 1;
-        cerr << "error: '" << cmd << "' is not implemented yet\n";
-        return 1;
-    }
+    if (cmd == "merge") return cmdMerge(n, args);
+    if (cmd == "gc") return cmdGc(n, args);
+    if (cmd == "objects") return cmdObjects(n, args);
 
     cerr << "error: unknown command '" << cmd << "'\n";
     usage();

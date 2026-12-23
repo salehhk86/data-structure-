@@ -84,6 +84,28 @@ static bool undoBranch(UndoRecord* r, BranchList& branches, const HeadInfo& head
     return true;
 }
 
+static bool undoDelBranch(UndoRecord* r, CommitStore& store, BranchList& branches) {
+    if (branches.find(r->branch) != nullptr) {
+        cerr << "error: cannot undo: branch '" << r->branch << "' exists again\n";
+        return false;
+    }
+    Commit* tip = nullptr;
+    if (r->prevTipId != 0) {
+        tip = store.find(r->prevTipId);
+        if (tip == nullptr) {
+            cerr << "error: cannot undo: commit " << r->prevTipId << " does not exist any more\n";
+            return false;
+        }
+    }
+    branches.add(r->branch, tip);
+    if (!branches.save()) {
+        cerr << "error: cannot write branches file\n";
+        return false;
+    }
+    cout << "Undid branch delete (branch '" << r->branch << "' is back)\n";
+    return true;
+}
+
 static bool undoCheckout(UndoRecord* r, CommitStore& store, BranchList& branches) {
     HeadInfo old = r->head;
     if (!old.detached && branches.find(old.branch) == nullptr) {
@@ -126,6 +148,7 @@ int cmdUndo(int, char**) {
     if (r->type == "ADD") ok = undoAdd(r, staging);
     else if (r->type == "COMMIT") ok = undoCommit(r, store, branches, staging, head);
     else if (r->type == "BRANCH") ok = undoBranch(r, branches, head);
+    else if (r->type == "DELBRANCH") ok = undoDelBranch(r, store, branches);
     else if (r->type == "CHECKOUT") ok = undoCheckout(r, store, branches);
     else cerr << "error: unknown undo record '" << r->type << "'\n";
 

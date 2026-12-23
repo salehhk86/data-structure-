@@ -1,5 +1,6 @@
 #include "BranchList.hpp"
 #include "Commands.hpp"
+#include "Dag.hpp"
 #include "CommitStore.hpp"
 #include "History.hpp"
 #include "Repository.hpp"
@@ -13,12 +14,14 @@ static void printCommit(Commit* c) {
     char buf[32];
     strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", localtime(&t));
     cout << "commit " << c->id << "\n";
+    if (c->parent2 != nullptr) cout << "Merge: " << c->parentId << " " << c->parent2Id << "\n";
     cout << "Date:  " << buf << "\n";
     cout << "Files: " << c->files.size() << "\n";
     cout << "    " << c->message << "\n\n";
 }
 
-// minigit log: walk the parent pointers from the current commit back to the first one
+// minigit log: all ancestors of the current commit, in DFS order.
+// (In a history without merges this is simply the parent pointers back to the first commit.)
 static int logHistory(const CommitStore& store, const BranchList& branches) {
     HeadInfo head = Repository::readHead();
     Commit* c = currentCommit(head, branches, store);
@@ -26,10 +29,12 @@ static int logHistory(const CommitStore& store, const BranchList& branches) {
         cout << "No commits yet.\n";
         return 0;
     }
-    while (c != nullptr) {
-        printCommit(c);
-        c = c->parent;
-    }
+    bool* visited = new bool[store.maxId() + 1]();
+    Commit** order = new Commit*[store.count()];
+    int n = dfsOrder(c, order, visited);
+    for (int i = 0; i < n; i++) printCommit(order[i]);
+    delete[] order;
+    delete[] visited;
     return 0;
 }
 

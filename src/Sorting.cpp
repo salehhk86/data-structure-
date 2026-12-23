@@ -85,3 +85,15 @@ void radixSortBySize(FileEntry* a, int n) {
     }
     delete[] out;
 }
+
+// ---------- 4. Binary search ----------
+int binarySearchStrings(const string* a, int n, const string& key) {
+    int lo = 0, hi = n - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (stringLess(key, a[mid])) hi = mid - 1;        // key is in the left half
+        else if (stringLess(a[mid], key)) lo = mid + 1;   // key is in the right half
+        else return mid;                                  // neither is smaller: equal
+    }
+    return -1;
+}

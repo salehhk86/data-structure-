@@ -12,3 +12,6 @@ int cmdLog(int argc, char** argv);
 int cmdStash(int argc, char** argv);
 int cmdUndo(int argc, char** argv);
 int cmdLsFiles(int argc, char** argv);
+int cmdMerge(int argc, char** argv);
+int cmdGc(int argc, char** argv);
+int cmdObjects(int argc, char** argv);

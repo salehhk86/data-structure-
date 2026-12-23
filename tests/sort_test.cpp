@@ -43,6 +43,25 @@ int main() {
               "insertion sort ignores case");
     }
 
+    // ---- binary search ----
+    for (int round = 0; round < 50; round++) {
+        int n = rand() % 60;
+        string* a = new string[n + 1];
+        for (int i = 0; i < n; i++) a[i] = randomWord(4);
+        insertionSortStrings(a, n);
+        bool ok = true;
+        for (int i = 0; i < n; i++) {                       // every element must be found
+            int pos = binarySearchStrings(a, n, a[i]);
+            if (pos < 0 || a[pos] != a[i]) ok = false;
+        }
+        for (int t = 0; t < 20; t++) {                      // words that are not there must not be found
+            string w = randomWord(6) + "#";
+            if (binarySearchStrings(a, n, w) != -1) ok = false;
+        }
+        check(ok, "binary search random round " + to_string(round));
+        delete[] a;
+    }
+
     // ---- merge sort ----
     for (int round = 0; round < 50; round++) {
         int n = rand() % 80;
@@ -100,6 +119,7 @@ int main() {
 
     check(true, "empty and one-element arrays do not crash");
     insertionSortStrings(nullptr, 0);
+    check(binarySearchStrings(nullptr, 0, "x") == -1, "binary search in empty array");
     mergeSortCommits(nullptr, 0);
     radixSortBySize(nullptr, 0);
 

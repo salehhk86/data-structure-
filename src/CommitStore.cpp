@@ -24,7 +24,8 @@ Commit* CommitStore::find(int id) const {
     return nullptr;
 }
 
-Commit* CommitStore::create(const string& message, Queue<FileEntry>& staged, Commit* parent) {
+Commit* CommitStore::create(const string& message, Queue<FileEntry>& staged, Commit* parent,
+                            Commit* parent2) {
     Commit* c = new Commit();
     c->id = nextId_++;
     c->message = message;
@@ -33,6 +34,8 @@ Commit* CommitStore::create(const string& message, Queue<FileEntry>& staged, Com
         c->files.enqueue(staged.dequeue());
     c->parent = parent;
     c->parentId = (parent != nullptr) ? parent->id : 0;
+    c->parent2 = parent2;
+    c->parent2Id = (parent2 != nullptr) ? parent2->id : 0;
 
     c->nextAll = head_;                     // newest commit goes first
     head_ = c;
@@ -50,12 +53,33 @@ bool CommitStore::removeNewest(int id) {
     return true;
 }
 
+int CommitStore::removeUnreachable(const bool* reachable) {
+    int removed = 0;
+    Commit* prev = nullptr;
+    Commit* c = head_;
+    while (c != nullptr) {
+        Commit* next = c->nextAll;
+        if (!reachable[c->id]) {
+            if (prev == nullptr) head_ = next;
+            else prev->nextAll = next;
+            delete c;
+            count_--;
+            removed++;
+        } else {
+            prev = c;
+        }
+        c = next;
+    }
+    return removed;
+}
+
 bool CommitStore::save() const {
     ofstream out(Repository::path("commits.txt"));
     if (!out) return false;
     out << "MINIGIT-COMMITS 1\n" << nextId_ << "\n" << count_ << "\n";
     for (Commit* c = head_; c != nullptr; c = c->nextAll) {
-        out << "commit " << c->id << " " << c->parentId << " " << c->timestamp << "\n";
+        out << "commit " << c->id << " " << c->parentId << " " << c->parent2Id << " "
+            << c->timestamp << "\n";
         out << "message " << c->message << "\n";
         out << "files " << c->files.size() << "\n";
         for (auto it = c->files.begin(); it != c->files.end(); ++it)
@@ -92,8 +116,19 @@ bool CommitStore::load() {
 
         if (!getline(in, line)) { delete c; return false; }
         istringstream header(line);
-        header >> word >> c->id >> c->parentId >> c->timestamp;
-        if (word != "commit") { delete c; return false; }
+        header >> word;
+        long long nums[4];
+        int cnt = 0;
+        while (cnt < 4 && header >> nums[cnt]) cnt++;
+        if (word != "commit" || cnt < 3) { delete c; return false; }
+        c->id = (int)nums[0];
+        c->parentId = (int)nums[1];
+        if (cnt == 4) {                     // new format: with the second parent
+            c->parent2Id = (int)nums[2];
+            c->timestamp = nums[3];
+        } else {                            // old format (before phase 5)
+            c->timestamp = nums[2];
+        }
 
         getline(in, line);
         c->message = (line.size() >= 8) ? line.substr(8) : "";   // skip "message "
@@ -119,6 +154,10 @@ bool CommitStore::load() {
         if (c->parentId != 0) {
             c->parent = find(c->parentId);
             if (c->parent == nullptr) return false;
+        }
+        if (c->parent2Id != 0) {
+            c->parent2 = find(c->parent2Id);
+            if (c->parent2 == nullptr) return false;
         }
     }
     return true;

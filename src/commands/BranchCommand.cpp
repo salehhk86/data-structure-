@@ -20,6 +20,7 @@ static bool validName(const string& s) {
 
 // minigit branch          -> list branches in alphabetical order
 // minigit branch <name>   -> new branch at the current commit
+// minigit branch -d <name> -> delete a branch
 int cmdBranch(int argc, char** argv) {
     if (!Repository::requireInit()) return 1;
 
@@ -44,6 +45,38 @@ int cmdBranch(int argc, char** argv) {
             cout << (current ? "* " : "  ") << names[k] << "\n";
         }
         delete[] names;
+        return 0;
+    }
+
+    if (string(argv[0]) == "-d") {
+        if (argc < 2) {
+            cerr << "usage: minigit branch -d <name>\n";
+            return 1;
+        }
+        string del = argv[1];
+        Branch* b = branches.find(del);
+        if (b == nullptr) {
+            cerr << "error: branch '" << del << "' not found\n";
+            return 1;
+        }
+        if (!head.detached && head.branch == del) {
+            cerr << "error: cannot delete the current branch\n";
+            return 1;
+        }
+        int tipId = (b->tip != nullptr) ? b->tip->id : 0;
+        branches.remove(del);
+        if (!branches.save()) {
+            cerr << "error: cannot write branches file\n";
+            return 1;
+        }
+        UndoRecord* rec = new UndoRecord();
+        rec->type = "DELBRANCH";
+        rec->branch = del;
+        rec->prevTipId = tipId;
+        recordUndo(rec);
+        cout << "Deleted branch '" << del << "'";
+        if (tipId != 0) cout << " (it was at commit " << tipId << "; 'minigit gc' removes commits nobody points to)";
+        cout << "\n";
         return 0;
     }
 
