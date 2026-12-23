@@ -1,0 +1,6 @@
+g++ -std=c++17 -Iinclude src/*.cpp src/commands/*.cpp -o minigit
+bash tests/test_phase1.sh
+bash tests/test_phase2.sh
+bash tests/test_phase3.sh
+bash tests/test_phase4.sh
+bash tests/test_phase5.sh
