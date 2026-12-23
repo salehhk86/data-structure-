@@ -2,7 +2,7 @@
 #include <fstream>
 using namespace std;
 
-static const unsigned long long FNV_OFFSET = 1469598103934665603ULL;
+static const unsigned long long FNV_OFFSET = 14695981039346656037ULL;
 static const unsigned long long FNV_PRIME = 1099511628211ULL;
 
 static unsigned long long feed(unsigned long long h, const char* data, size_t n) {

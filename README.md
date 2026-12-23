@@ -1,18 +1,44 @@
 # Git-Mini
 
-A miniature version-control system built on hand-written data structures (C++17).
-No `std::vector/list/queue/stack`, no `std::sort` — every container and algorithm is written from scratch.
+A small version-control system written in C++17 for the data structures course.
+Every container (queue, stack, linked lists, arrays) and every algorithm (sorting, searching, diff, graph traversal)
+is written from scratch: no `std::vector`, `std::list`, `std::queue`, `std::stack` or `std::sort`.
 
-## Build & run
-    make
+The full project report (architecture, algorithms, code, tests, questions for the defense) is in the Word file
+that comes with the project.
+
+## Build and run
+    g++ -std=c++17 -Iinclude src/*.cpp src/commands/*.cpp -o minigit     (or: make)
     ./minigit init
     ./minigit add file1.txt file2.txt
-    ./minigit status
-    ./tests/test_phase1.sh
-    ./tests/test_phase2.sh
-    ./tests/test_phase3.sh
-    ./tests/test_phase4.sh
-    ./tests/test_phase5.sh
+    ./minigit commit -m "first"
+
+Run the program inside an empty test folder, not inside the source folder.
+
+## Tests (run from the project folder, in Git Bash or a Linux shell)
+    bash tests/test_phase1.sh
+    bash tests/test_phase2.sh
+    bash tests/test_phase3.sh
+    bash tests/test_phase4.sh
+    bash tests/test_phase5.sh
+Each script prints `failed=0` at the end when everything is fine.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `init` | create the repository (`.minigit`) |
+| `add <file>...` | put files in the staging queue (names in `.minigitignore` are skipped) |
+| `status` | show the branch and the staging queue |
+| `commit -m "msg"` | save a version, empty the queue |
+| `log` / `log --order-date` | history of the current branch / all commits sorted by date |
+| `branch` / `branch <name>` / `branch -d <name>` | list (sorted) / create / delete |
+| `checkout <id or branch>` | restore files of a commit or branch |
+| `merge <branch>` | merge a branch into the current one |
+| `stash` / `stash pop` / `stash list` | temporary save with a stack |
+| `undo` | reverse the last add, commit, branch or checkout |
+| `ls-files [--sort=size]` | list tracked files, optionally sorted by size |
+| `gc` | delete orphan commits and unused objects |
+| `objects` | show how file versions are stored (full or delta) |
 
 ## Roadmap
 | Phase | Scope | Data structures |
@@ -22,7 +48,7 @@ No `std::vector/list/queue/stack`, no `std::sort` — every container and algori
 | 3 (done) | `stash`, `stash pop`, `stash list`, `undo` | Stack (LIFO) |
 | 4 (done) | `branch` (sorted), `log --order-date`, `ls-files --sort=size` | Insertion, Merge, Radix |
 | 5 (done) | `.minigitignore` (binary search), delta storage, `merge` (DAG + DFS), `gc`, `branch -d`, `objects` | Binary search, LCS/DP, DAG, DFS with our own Stack |
-| 6 | Docs, tests, GitHub history, defense prep | - |
+| 6 (done) | Final report, README, packaging | - |
 
 ## Phase 1 architecture
 - `Queue.hpp` - template linked queue (head/tail, O(1) enqueue/dequeue) with an Iterator, so `status` never dequeues. Copying is deleted because the queue owns its nodes.
