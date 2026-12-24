@@ -36,4 +36,11 @@ contains "no duplicate" "(3,"
 check "cannot add .minigit files" 1 "$BIN" add .minigit/HEAD
 check "unknown command fails" 1 "$BIN" frobnicate
 
+
+# only the folder .minigit is refused, not a file that starts with the same letters
+echo x > .minigitignore
+check "add .minigitignore is allowed" 0 "$BIN" add .minigitignore
+check "add .minigit itself is refused" 1 "$BIN" add .minigit
+check "add ./.minigit/HEAD is refused" 1 "$BIN" add ./.minigit/HEAD
+
 echo "passed=$pass failed=$fail"; [ "$fail" -eq 0 ]

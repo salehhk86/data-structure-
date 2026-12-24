@@ -117,7 +117,7 @@ static bool undoCheckout(UndoRecord* r, CommitStore& store, BranchList& branches
         cerr << "error: cannot undo: commit " << old.commitId << " not found\n";
         return false;
     }
-    if (c != nullptr && !restoreCommitFiles(c)) return false;
+    if (c != nullptr && !restoreHistoryFiles(c)) return false;
     Repository::writeHead(old);
     if (old.detached) cout << "Undid checkout (HEAD is at commit " << old.commitId << " again)\n";
     else cout << "Undid checkout (back on branch '" << old.branch << "')\n";

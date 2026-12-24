@@ -41,7 +41,7 @@ int cmdCheckout(int argc, char** argv) {
             cerr << "error: commit " << target << " not found\n";
             return 1;
         }
-        if (!restoreCommitFiles(c)) return 1;
+        if (!restoreHistoryFiles(c)) return 1;
         newHead.detached = true;
         newHead.commitId = c->id;
         cout << "HEAD is now at commit " << c->id << ": " << c->message << "\n";
@@ -51,7 +51,7 @@ int cmdCheckout(int argc, char** argv) {
             cerr << "error: branch '" << target << "' not found\n";
             return 1;
         }
-        if (b->tip != nullptr && !restoreCommitFiles(b->tip)) return 1;
+        if (b->tip != nullptr && !restoreHistoryFiles(b->tip)) return 1;
         newHead.detached = false;
         newHead.branch = target;
         cout << "Switched to branch '" << target << "'\n";

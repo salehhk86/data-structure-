@@ -8,7 +8,7 @@ ok()   { pass=$((pass+1)); echo "PASS: $1"; }
 bad()  { fail=$((fail+1)); echo "FAIL: $1"; [ -f out.txt ] && cat out.txt; }
 check() { local d="$1" e="$2"; shift 2; "$@" >out.txt 2>&1; local rc=$?; [ "$rc" -eq "$e" ] && ok "$d" || bad "$d (rc=$rc, want $e)"; }
 contains() { grep -q -- "$2" out.txt && ok "$1" || bad "$1"; }
-equals() { [ "$2" = "$3" ] && ok "$1" || { fail=$((fail+1)); echo "FAIL: $1 (got '$3', want '$2')"; }; }
+equals() { local got="${3//$'\r'/}"; [ "$2" = "$got" ] && ok "$1" || { fail=$((fail+1)); echo "FAIL: $1 (got '$got', want '$2')"; }; }
 newrepo() { cd "$ROOT"; rm -rf r; mkdir r; cd r; "$BIN" init >/dev/null; }
 
 ############ stash ############
@@ -108,5 +108,18 @@ echo v1 > a.txt; "$BIN" add a.txt >/dev/null; "$BIN" commit -m c1 >/dev/null
 echo v2 > a.txt; "$BIN" add a.txt >/dev/null
 "$BIN" stash > out.txt; contains "note about undo history" "undo history was cleared"
 check "undo after stash has nothing" 1 "$BIN" undo
+
+
+# stash must also see files that were committed in an OLDER commit
+newrepo
+echo a1 > a.txt; echo c1 > c.txt
+"$BIN" add a.txt >/dev/null; "$BIN" commit -m c1 >/dev/null
+"$BIN" add c.txt >/dev/null; "$BIN" commit -m c2 >/dev/null
+echo a2 > a.txt
+check "stash sees a change of a file from an older commit" 0 "$BIN" stash
+contains "it was saved" "Saved working state"
+equals "a.txt is back to the committed version" "a1" "$(cat a.txt)"
+check "stash pop restores the change" 0 "$BIN" stash pop
+equals "a.txt has the change again" "a2" "$(cat a.txt)"
 
 echo "passed=$pass failed=$fail"; [ "$fail" -eq 0 ]

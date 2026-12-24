@@ -21,6 +21,12 @@ static bool inQueue(Queue<FileEntry>& q, const string& name) {
     return false;
 }
 
+static bool inNames(Queue<string>& q, const string& name) {
+    for (auto it = q.begin(); it != q.end(); ++it)
+        if (*it == name) return true;
+    return false;
+}
+
 // name + size + checksum of the file as it is right now
 static FileEntry currentState(const string& name) {
     FileEntry e;
@@ -64,9 +70,13 @@ static int stashPush() {
     for (auto it = q.begin(); it != q.end(); ++it)
         if (fs::is_regular_file(it->name)) e->saved.enqueue(currentState(it->name));
 
-    // 2. tracked files (files of the current commit) that were changed
-    if (cur != nullptr) {
-        for (auto it = cur->files.begin(); it != cur->files.end(); ++it) {
+    // 2. tracked files that were changed. A tracked file is every file that appears
+    //    somewhere in the history of the current commit; its newest version is compared.
+    Queue<string> checked;
+    for (Commit* c = cur; c != nullptr; c = c->parent) {
+        for (auto it = c->files.begin(); it != c->files.end(); ++it) {
+            if (inNames(checked, it->name)) continue;      // an older version of a file we know
+            checked.enqueue(it->name);
             if (!fs::is_regular_file(it->name) || inQueue(e->saved, it->name)) continue;
             if (computeChecksum(it->name) != it->checksum)
                 e->saved.enqueue(currentState(it->name));
@@ -91,9 +101,9 @@ static int stashPush() {
     // put the tracked files back to their committed version, empty the queue
     int stagedCount = e->staged.size();
     int savedCount = e->saved.size();
-    if (cur != nullptr) {
-        for (auto it = cur->files.begin(); it != cur->files.end(); ++it)
-            if (inQueue(e->saved, it->name)) restoreObject(it->checksum, it->name);
+    for (auto it = e->saved.begin(); it != e->saved.end(); ++it) {
+        const FileEntry* committed = findFileVersion(cur, it->name);
+        if (committed != nullptr) restoreObject(committed->checksum, it->name);
     }
     staging.entries().clear();
     stash.push(e);

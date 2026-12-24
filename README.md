@@ -9,6 +9,7 @@ that comes with the project.
 
 ## Build and run
     g++ -std=c++17 -Iinclude src/*.cpp src/commands/*.cpp -o minigit     (or: make)
+    (on Windows add -static to the g++ line so no dll files are needed; make does it automatically)
     ./minigit init
     ./minigit add file1.txt file2.txt
     ./minigit commit -m "first"
@@ -101,5 +102,5 @@ All three algorithms are in `Sorting.cpp` as simple functions on arrays (made wi
 ### Rules chosen in phase 2
 - A commit contains exactly the files that were staged (as the project text says).
 - `checkout <id>` puts HEAD in "detached" state; committing is blocked until you checkout a branch.
-- `checkout` overwrites working files with the saved versions but does not delete other files.
+- `checkout` restores the whole state of the project at that commit (the newest version of every file in its history) and does not delete other files.
 - Branch names cannot contain spaces or be only digits (a number means a commit id).

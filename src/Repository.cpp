@@ -36,8 +36,12 @@ HeadInfo Repository::readHead() {
     string kind, value;
     if (in >> kind >> value) {
         if (kind == "detached") {
-            h.detached = true;
-            h.commitId = stoi(value);
+            try {
+                h.commitId = stoi(value);
+                h.detached = true;
+            } catch (...) {
+                h = HeadInfo();   // damaged file: fall back to the default branch
+            }
         } else {
             h.branch = value;
         }

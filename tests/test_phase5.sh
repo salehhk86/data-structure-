@@ -9,7 +9,7 @@ ok()   { pass=$((pass+1)); echo "PASS: $1"; }
 bad()  { fail=$((fail+1)); echo "FAIL: $1"; [ -f out.txt ] && cat out.txt; }
 check() { local d="$1" e="$2"; shift 2; "$@" >out.txt 2>&1; local rc=$?; [ "$rc" -eq "$e" ] && ok "$d" || bad "$d (rc=$rc, want $e)"; }
 contains() { grep -q -- "$2" out.txt && ok "$1" || bad "$1"; }
-equals() { [ "$2" = "$3" ] && ok "$1" || { fail=$((fail+1)); echo "FAIL: $1 (got '$3', want '$2')"; }; }
+equals() { local got="${3//$'\r'/}"; [ "$2" = "$got" ] && ok "$1" || { fail=$((fail+1)); echo "FAIL: $1 (got '$got', want '$2')"; }; }
 newrepo() { cd "$TMP"; rm -rf r; mkdir r; cd r; "$BIN" init >/dev/null; }
 ids() { grep '^commit' "$1" | awk '{print $2}' | tr '\n' ' ' | sed 's/ $//'; }
 

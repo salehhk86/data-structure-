@@ -11,6 +11,15 @@
 using namespace std;
 namespace fs = std::filesystem;
 
+// true for the repository folder itself and everything inside it,
+// but not for a file like ".minigitignore" that only starts with the same letters
+static bool isInsideRepoFolder(string name) {
+    for (size_t i = 0; i < name.size(); i++)
+        if (name[i] == '\\') name[i] = '/';
+    while (name.size() >= 2 && name[0] == '.' && name[1] == '/') name = name.substr(2);
+    return name == ".minigit" || name.find(".minigit/") == 0;
+}
+
 int cmdAdd(int argc, char** argv) {
     if (!Repository::requireInit()) return 1;
     if (argc < 1) {
@@ -53,7 +62,7 @@ int cmdAdd(int argc, char** argv) {
             continue;
         }
         // do not stage the repository's own folder
-        if (name.find(".minigit") == 0 || name.find("./.minigit") == 0) {
+        if (isInsideRepoFolder(name)) {
             cerr << "error: cannot add files inside .minigit\n";
             failures++;
             continue;

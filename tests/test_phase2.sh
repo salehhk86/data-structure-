@@ -8,7 +8,7 @@ ok()   { pass=$((pass+1)); echo "PASS: $1"; }
 bad()  { fail=$((fail+1)); echo "FAIL: $1"; [ -f out.txt ] && cat out.txt; }
 check() { local d="$1" e="$2"; shift 2; "$@" >out.txt 2>&1; local rc=$?; [ "$rc" -eq "$e" ] && ok "$d" || { bad "$d (rc=$rc, want $e)"; }; }
 contains() { grep -q -- "$2" out.txt && ok "$1" || bad "$1"; }
-equals() { [ "$2" = "$3" ] && ok "$1" || { fail=$((fail+1)); echo "FAIL: $1 (got '$3', want '$2')"; }; }
+equals() { local got="${3//$'\r'/}"; [ "$2" = "$got" ] && ok "$1" || { fail=$((fail+1)); echo "FAIL: $1 (got '$got', want '$2')"; }; }
 
 check "commit before init is blocked" 1 "$BIN" commit -m x
 "$BIN" init >/dev/null
@@ -70,5 +70,20 @@ check "commit file with space" 0 "$BIN" commit -m "space name"
 rm "c d.txt"
 check "checkout restores deleted file" 0 "$BIN" checkout 4
 equals "c d.txt restored" "sp" "$(cat 'c d.txt')"
+
+
+# checkout restores the WHOLE state of the project at that commit, not only the files of that commit
+cd "$T"; rm -rf r2; mkdir r2; cd r2; "$BIN" init >/dev/null
+echo a1 > a.txt; echo b1 > b.txt
+"$BIN" add a.txt >/dev/null; "$BIN" commit -m only-a >/dev/null
+"$BIN" add b.txt >/dev/null; "$BIN" commit -m only-b >/dev/null
+rm a.txt b.txt
+check "checkout 2 after deleting both files" 0 "$BIN" checkout 2
+equals "a.txt (from commit 1) is back" "a1" "$(cat a.txt 2>/dev/null)"
+equals "b.txt (from commit 2) is back" "b1" "$(cat b.txt 2>/dev/null)"
+
+# a damaged HEAD file must not crash the program
+echo "detached notanumber" > .minigit/HEAD
+check "damaged HEAD does not crash" 0 "$BIN" status
 
 echo "passed=$pass failed=$fail"; [ "$fail" -eq 0 ]
